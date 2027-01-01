@@ -1,0 +1,10 @@
+﻿{
+  "name": "cart-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "format:check": "node scripts/format-check.js",
+    "build": "node scripts/build.js"
+  }
+}
