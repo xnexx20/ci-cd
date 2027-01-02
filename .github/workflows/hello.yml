@@ -12,6 +12,20 @@ on:
     paths-ignore:
       - '**.md'
   workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment label'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      debug_mode:
+        description: 'Enable extra debug output'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -22,9 +36,15 @@ env:
 jobs:
   say-hello:
     runs-on: ubuntu-latest
+    outputs:
+      build_tag: ${{ steps.meta.outputs.tag }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+
+      - name: Generate build metadata
+        id: meta
+        run: echo "tag=v1.0-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
       - name: Say hello
         run: |
@@ -32,13 +52,20 @@ jobs:
           echo "Triggered by ${{ github.actor }} on ${{ github.ref_name }}"
           echo "App: ${{ env.APP_NAME }}"
           echo "Greeting: ${{ vars.GREETING }}"
+          echo "Secret length check: ${#API_KEY}"
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+
+      - name: Conditional debug info
+        if: ${{ inputs.debug_mode == true || github.event_name == 'push' }}
+        run: echo "Debug enabled for env=${{ inputs.environment || 'default' }} (event=${{ github.event_name }})"
 
   create-file:
     needs: say-hello
     runs-on: ubuntu-latest
     steps:
-      - name: Create file
-        run: echo "artifact from cart-app" > newfile.txt
+      - name: Create file using job output
+        run: echo "artifact ${{ needs.say-hello.outputs.build_tag }} from cart-app" > newfile.txt
 
       - name: Upload artifact
         uses: actions/upload-artifact@v5
