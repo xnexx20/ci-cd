@@ -1,0 +1,33 @@
+﻿name: ci
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Check code formatting
+        run: npm run format:check
+
+      - name: Verify production build
+        run: npm run build
